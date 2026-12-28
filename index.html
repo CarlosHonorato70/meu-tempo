@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Meu Tempo</title>
+<meta name="theme-color" content="#176b5b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<style>
+:root{color-scheme:light dark;--bg:#f4f6f3;--card:#fff;--ink:#1b2521;--sub:#5c6963;--line:#dbe1dc;--pri:#176b5b;--on:#fff;--soft:#dcece6;--warn:#9a4a00;--warnbg:#fff0dc;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#111614;--card:#1b2320;--ink:#e8eeea;--sub:#a1afa8;--line:#323d38;--pri:#6fd0b8;--on:#07251e;--soft:#233f37;--warn:#ffc078;--warnbg:#3a2a16;--bad:#ff9a91}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px 16px 190px}
+h1{font-size:1.5rem;margin:0}h2{font-size:1.05rem;margin:24px 0 8px}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;cursor:pointer}
+button.p{background:var(--pri);color:var(--on);border-color:var(--pri);font-weight:600}
+button.bad{color:var(--bad)}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+input,select{width:100%;min-height:46px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+label{display:block;margin:12px 0;font-size:.9rem;color:var(--sub)}label input,label select{margin-top:4px;color:var(--ink)}
+.row{display:flex;gap:8px;align-items:center}.row>.g{flex:1;min-width:0}
+.top{justify-content:space-between;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
+.t{font-weight:600;overflow-wrap:anywhere}.s{color:var(--sub);font-size:.88rem}
+.done .t{text-decoration:line-through;color:var(--sub)}
+.warn{background:var(--warnbg);color:var(--warn);padding:10px 12px;border-radius:10px;margin:8px 0}
+.late{color:var(--bad)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.bar{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--pri)}
+.time{font-variant-numeric:tabular-nums;font-weight:600;width:52px}
+.foot{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.foot>div{max-width:640px;margin:auto}
+#timer{padding:10px 16px;background:var(--soft)}#clock{font-size:1.35rem;font-weight:700;font-variant-numeric:tabular-nums}
+nav{display:flex}nav button{flex:1;border:0;border-radius:0;min-height:56px;color:var(--sub);background:none}nav button[aria-current=page]{color:var(--pri);font-weight:700;box-shadow:inset 0 3px var(--pri)}
+dialog{width:min(94vw,480px);max-height:90dvh;overflow:auto;border:0;border-radius:16px;padding:18px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0008}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main id="main"></main>
+<div class="foot"><div id="timer" class="row" hidden></div>
+<div><nav aria-label="Principal"><button data-a="tab" data-id="hoje">Dia</button><button data-a="tab" data-id="tarefas">Tarefas</button><button data-a="tab" data-id="resumo">Resumo</button></nav></div></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+'use strict';
+const KEY='meutempo-v1',$=q=>document.querySelector(q);
+const blank=()=>({v:1,tasks:[],blocks:[],logs:[],timer:null,capacity:480,pomo:false,backup:0});
+const valid=d=>d&&d.v===1&&['tasks','blocks','logs'].every(k=>Array.isArray(d[k]));
+let S=blank(),loadError=false;
+try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);if(!valid(d))throw 0;S={...blank(),...d}}}catch{loadError=true}
+let tab='hoje',day=key(new Date()),submit=null,alerted=false;
+function save(){if(loadError)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch{alert('Não foi possível salvar. Exporte um backup agora.')}}
+function key(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function date(k){return new Date(k+'T00:00')}
+function add(k,n){const d=date(k);d.setDate(d.getDate()+n);return key(d)}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const mins=s=>{const[a,b]=s.split(':').map(Number);return a*60+b};
+const dur=m=>{m=Math.round(m);return m<60?m+' min':Math.floor(m/60)+'h'+(m%60?String(m%60).padStart(2,'0'):'')};
+const task=id=>S.tasks.find(t=>t.id===id)||{title:'(tarefa removida)',project:''};
+const local=ms=>{const d=new Date(ms);return key(d)+'T'+hm(d.getHours()*60+d.getMinutes())};
+const fmt=k=>date(k).toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'});
+const btn=(a,l,id='',c='')=>`<button type="button" class="${c}" data-a="${a}" data-id="${esc(id)}">${l}</button>`;
+function allLogs(){return S.timer?[...S.logs,{id:'',taskId:S.timer.taskId,start:S.timer.start,end:Date.now()}]:S.logs}
+function real(a,b,id){const x=+date(a),y=+date(b);return allLogs().reduce((n,l)=>id&&l.taskId!==id?n:n+Math.max(0,Math.min(l.end,y)-Math.max(l.start,x)),0)/6e4}
+function planned(a,b,id){return S.blocks.reduce((n,l)=>l.date>=a&&l.date<b&&(!id||l.taskId===id)?n+l.dur:n,0)}
+
+function render(){
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.id===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  $('#main').innerHTML=(loadError?'<div class="warn">Os dados salvos não puderam ser lidos. Nada será gravado por cima deles. Importe um backup na aba Resumo para continuar.</div>':'')+({hoje:vDay,tarefas:vTasks,resumo:vSum})[tab]();
+  timer();
+}
+function vDay(){
+  const bs=S.blocks.filter(b=>b.date===day).sort((a,b)=>a.start-b.start),total=planned(day,add(day,1));
+  const ls=S.logs.filter(l=>l.end>+date(day)&&l.start<+date(add(day,1))).sort((a,b)=>a.start-b.start);
+  let end=-1,clash=false;bs.forEach(b=>{if(b.start<end)clash=true;end=Math.max(end,b.start+b.dur)});
+  return `<div class="row top"><button data-a="day" data-id="-1" aria-label="Dia anterior">‹</button><div style="text-align:center"><h1>${day===key(new Date())?'Hoje':fmt(day)}</h1>${day===key(new Date())?`<span class="s">${fmt(day)}</span>`:btn('today','Ir para hoje')}</div><button data-a="day" data-id="1" aria-label="Próximo dia">›</button></div>
+  <div class="card"><div class="row"><span class="g">Planejado <b>${dur(total)}</b> de ${dur(S.capacity)}</span><span>Real <b>${dur(real(day,add(day,1)))}</b></span></div><div class="bar"><i style="width:${Math.min(100,total/S.capacity*100)}%"></i></div></div>
+  ${total>S.capacity?`<div class="warn">O dia passou do limite em ${dur(total-S.capacity)}. Vale mover algo.</div>`:''}${clash?'<div class="warn">Há blocos no mesmo horário.</div>':''}
+  <h2>Agenda</h2>${bs.map(b=>{const t=task(b.taskId);return `<div class="card ${t.done?'done':''}"><div class="row"><span class="time">${hm(b.start)}</span><div class="g"><div class="t">${esc(t.title)}</div><div class="s">${dur(b.dur)}${t.project?' · '+esc(t.project):''}</div></div></div><div class="acts">${t.done||t.deleted||S.timer?.taskId===b.taskId?'':btn('start','Iniciar',b.taskId,'p')}${btn('block','Editar',b.id)}</div></div>`}).join('')||'<p class="s">Nada planejado. Escolha uma tarefa e um horário.</p>'}
+  ${btn('newblock','+ Planejar bloco','','p')}
+  <h2>Tempo registrado</h2>${ls.map(l=>`<div class="card row"><div class="g"><div class="t">${esc(task(l.taskId).title)}</div><div class="s">${new Date(l.start).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} às ${new Date(l.end).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} · ${dur((l.end-l.start)/6e4)}</div></div>${btn('log','Editar',l.id)}</div>`).join('')||'<p class="s">Nenhum registro concluído neste dia.</p>'}
+  ${btn('newlog','+ Registrar manualmente')}`;
+}
+function vTasks(){
+  const live=S.tasks.filter(t=>!t.deleted),open=live.filter(t=>!t.done).sort((a,b)=>a.prio-b.prio||(a.due||'9').localeCompare(b.due||'9')),done=live.filter(t=>t.done);
+  const item=t=>`<div class="card ${t.done?'done':''}"><div class="t">${esc(t.title)}</div><div class="s">${['','Alta','Média','Baixa'][t.prio]||''} · estimativa ${dur(t.est)}${t.project?' · '+esc(t.project):''}${t.due?` · <span class="${!t.done&&t.due<key(new Date())?'late':''}">prazo ${fmt(t.due)}</span>`:''}</div><div class="acts">${t.done?btn('done','Reabrir',t.id):(S.timer?.taskId===t.id?'':btn('start','Iniciar',t.id,'p'))+btn('plan','Planejar',t.id)+btn('done','Concluir',t.id)}${btn('task','Editar',t.id)}</div></div>`;
+  return `<h1>Tarefas</h1><form id="quick" class="row" style="margin:12px 0"><input class="g" name="title" aria-label="Nova tarefa" placeholder="Nova tarefa" required maxlength="200"><button class="p">Criar</button></form>${open.map(item).join('')||'<p class="s">Nenhuma tarefa aberta. Crie a primeira acima.</p>'}${done.length?`<details><summary style="padding:12px 0">Concluídas (${done.length})</summary>${done.map(item).join('')}</details>`:''}`;
+}
+function vSum(){
+  const a=add(day,-((date(day).getDay()+6)%7)),b=add(a,7),R=real(a,b),P=planned(a,b),pj={};
+  S.tasks.forEach(t=>{const r=real(a,b,t.id),p=planned(a,b,t.id);if(r||p){const x=pj[' '+(t.project||'Sem projeto')]??={r:0,p:0};x.r+=r;x.p+=p}});
+  const mx=Math.max(1,...Object.values(pj).map(x=>x.r));
+  return `<div class="row top"><button data-a="day" data-id="-7" aria-label="Semana anterior">‹</button><div style="text-align:center"><h1>Resumo</h1><span class="s">${fmt(a)} a ${fmt(add(a,6))}</span></div><button data-a="day" data-id="7" aria-label="Próxima semana">›</button></div>
+  <div class="card row"><div class="g"><span class="s">Planejado</span><div class="t">${dur(P)}</div></div><div class="g"><span class="s">Real</span><div class="t">${dur(R)}</div></div><div class="g"><span class="s">Diferença</span><div class="t">${R<P?'−':'+'}${dur(Math.abs(R-P))}</div></div></div>
+  <h2>Por projeto</h2>${Object.entries(pj).sort((x,y)=>y[1].r-x[1].r).map(([n,x])=>`<div class="card"><div class="row"><span class="g t">${esc(n.trim())}</span><span>${dur(x.r)}</span></div><div class="s">planejado ${dur(x.p)}</div><div class="bar"><i style="width:${x.r/mx*100}%"></i></div></div>`).join('')||'<p class="s">Sem dados nesta semana.</p>'}
+  <h2>Por dia</h2>${[0,1,2,3,4,5,6].map(i=>{const d=add(a,i);return `<div class="card row"><span class="g">${fmt(d)}</span><span class="s">plano ${dur(planned(d,add(d,1)))}</span><b>${dur(real(d,add(d,1)))}</b></div>`}).join('')}
+  <h2>Ajustes e backup</h2><label>Limite de horas planejadas por dia<input id="cap" type="number" min="1" max="24" step="0.5" value="${S.capacity/60}"></label>
+  <label class="row"><input id="pomo" type="checkbox" style="width:24px;min-height:24px;margin:0" ${S.pomo?'checked':''}> Avisar após 25 min de foco (com o app aberto)</label>
+  <p class="s">${S.backup?'Último backup: '+new Date(S.backup).toLocaleDateString('pt-BR'):'Você ainda não fez backup.'} Os dados ficam só neste navegador.</p><div class="acts">${btn('export','Baixar backup','','p')}${btn('import','Importar backup')}${btn('csv','Baixar CSV')}</div>`;
+}
+function timer(){
+  const el=$('#timer');el.hidden=!S.timer;if(!S.timer)return;
+  const t=task(S.timer.taskId);
+  el.innerHTML=`<div class="g"><div id="clock"></div><div class="s" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.title)}</div></div>${btn('stop','Parar')}${btn('finish','Concluir','','p')}`;tick();
+}
+function tick(){
+  if(!S.timer||!$('#clock'))return;
+  const s=Math.max(0,Math.floor((Date.now()-S.timer.start)/1e3));
+  $('#clock').textContent=hm(Math.floor(s/60))+':'+String(s%60).padStart(2,'0');
+  if(S.pomo&&s>=1500&&!alerted&&!$('#dlg').open){alerted=true;navigator.vibrate?.([300,150,300]);open_('Hora da pausa','<p>Você focou por 25 minutos. Que tal parar por 5?</p>',()=>stop(),'Parar cronômetro')}
+}
+function stop(){if(!S.timer)return;const n=Date.now();if(n-S.timer.start>=1000)S.logs.push({id:uid(),taskId:S.timer.taskId,start:S.timer.start,end:n});S.timer=null}
+function open_(title,body,fn,ok='Salvar',del=''){
+  submit=fn;const d=$('#dlg');d.innerHTML=`<form id="form"><h1>${title}</h1>${body}<p id="err" class="late" role="alert"></p><div class="acts"><button class="p">${ok}</button>${btn('close','Cancelar')}${del}</div></form>`;if(!d.open)d.showModal();
+}
+const taskSel=id=>`<label>Tarefa<select name="taskId" required>${S.tasks.filter(t=>t.id===id||(!t.deleted&&!t.done)).map(t=>`<option value="${esc(t.id)}" ${t.id===id?'selected':''}>${esc(t.title)}</option>`).join('')}</select></label>`;
+function hasTasks(){if(S.tasks.some(t=>!t.deleted&&!t.done))return true;tab='tarefas';render();$('#quick input').focus();return false}
+function editBlock(b,taskId){
+  if(!b&&!hasTasks())return;
+  const id=b?.taskId||taskId||S.tasks.find(t=>!t.deleted&&!t.done).id;
+  const last=Math.max(0,...S.blocks.filter(x=>x.date===day).map(x=>x.start+x.dur)),now=new Date();
+  const from=Math.min(1425,Math.max(last,day===key(now)?Math.ceil((now.getHours()*60+now.getMinutes())/15)*15:540));
+  open_(b?'Editar bloco':'Planejar bloco',`${taskSel(id)}<label>Dia<input type="date" name="date" value="${b?.date||day}" required></label><label>Início<input type="time" name="start" value="${hm(b?.start??from)}" required></label><label>Duração (min)<input type="number" name="dur" min="5" max="1440" value="${b?.dur||task(id).est||30}" required></label>`,f=>{
+    const v={taskId:f.taskId,date:f.date,start:mins(f.start),dur:+f.dur};if(v.start+v.dur>1440)return 'O bloco precisa terminar no mesmo dia.';
+    b?Object.assign(b,v):S.blocks.push({id:uid(),...v});day=f.date;tab='hoje'},'Salvar',b?btn('delblock','Excluir',b.id,'bad'):'');
+}
+function editLog(l){
+  if(!l&&!hasTasks())return;
+  const e=l?.end||(day===key(new Date())?Date.now():+date(day)+10*36e5),s=l?.start||e-18e5;
+  open_(l?'Editar registro':'Registrar tempo',`${taskSel(l?.taskId)}<label>Início<input type="datetime-local" name="start" value="${local(s)}" required></label><label>Fim<input type="datetime-local" name="end" value="${local(e)}" required></label>`,f=>{
+    // Campos não alterados mantêm os segundos originais.
+    const v={taskId:f.taskId,start:f.start===local(s)?s:+new Date(f.start),end:f.end===local(e)?e:+new Date(f.end)};if(v.end<=v.start)return 'O fim precisa ser depois do início.';if(v.end>Date.now()+6e4)return 'O fim não pode estar no futuro.';
+    l?Object.assign(l,v):S.logs.push({id:uid(),...v})},'Salvar',l?btn('dellog','Excluir',l.id,'bad'):'');
+}
+function editTask(t){
+  open_('Editar tarefa',`<label>Título<input name="title" value="${esc(t.title)}" maxlength="200" required></label><label>Projeto<input name="project" value="${esc(t.project)}" list="pj" maxlength="80"></label><datalist id="pj">${[...new Set(S.tasks.map(x=>x.project).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('')}</datalist><label>Prioridade<select name="prio">${['Alta','Média','Baixa'].map((p,i)=>`<option value="${i+1}" ${t.prio===i+1?'selected':''}>${p}</option>`).join('')}</select></label><label>Prazo<input type="date" name="due" value="${esc(t.due)}"></label><label>Estimativa (min)<input type="number" name="est" min="5" max="1440" value="${t.est}" required></label>`,f=>{if(!f.title.trim())return 'Informe um título.';Object.assign(t,{title:f.title.trim(),project:f.project.trim(),prio:+f.prio,due:f.due,est:+f.est})},'Salvar',btn('deltask','Excluir',t.id,'bad'));
+}
+function download(name,text,type){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type}));a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+const acts={
+  tab:id=>{tab=id;scrollTo(0,0)},day:n=>{day=add(day,+n)},today:()=>{day=key(new Date())},
+  start:id=>{stop();S.timer={taskId:id,start:Date.now()};alerted=false},stop,
+  finish:()=>{const t=task(S.timer.taskId);stop();t.done=true},
+  done:id=>{const t=task(id);if(!t.done&&S.timer?.taskId===id)stop();t.done=!t.done},
+  task:id=>editTask(task(id)),plan:id=>editBlock(null,id),newblock:()=>editBlock(),block:id=>editBlock(S.blocks.find(b=>b.id===id)),
+  newlog:()=>editLog(),log:id=>editLog(S.logs.find(l=>l.id===id)),close:()=>$('#dlg').close(),
+  delblock:id=>{if(confirm('Excluir este bloco?')){S.blocks=S.blocks.filter(b=>b.id!==id);$('#dlg').close()}},
+  dellog:id=>{if(confirm('Excluir este registro?')){S.logs=S.logs.filter(l=>l.id!==id);$('#dlg').close()}},
+  deltask:id=>{if(confirm('Excluir a tarefa e seus blocos? O tempo já registrado será mantido.')){if(S.timer?.taskId===id)stop();task(id).deleted=true;S.blocks=S.blocks.filter(b=>b.taskId!==id);$('#dlg').close()}},
+  export:()=>{S.backup=Date.now();download('meu-tempo-'+key(new Date())+'.json',JSON.stringify(S,null,2),'application/json')},
+  import:()=>$('#file').click(),
+  csv:()=>{const q=s=>{s=String(s);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};download('meu-tempo.csv','\ufeff'+[['Tarefa','Projeto','Início','Fim','Minutos'],...S.logs.map(l=>[task(l.taskId).title,task(l.taskId).project,local(l.start).replace('T',' '),local(l.end).replace('T',' '),Math.round((l.end-l.start)/6e4)])].map(r=>r.map(q).join(';')).join('\r\n'),'text/csv')}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;acts[b.dataset.a](b.dataset.id);save();if(b.dataset.a!=='import')render()});
+document.addEventListener('submit',e=>{
+  e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
+  if(e.target.id==='quick'){if(!f.title.trim())return;S.tasks.push({id:uid(),title:f.title.trim(),project:'',prio:2,due:'',est:30,done:false});save();render();$('#quick input').focus();return}
+  const err=submit?.(f);if(err){$('#err').textContent=err;return}$('#dlg').close();save();render();
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='cap'){const n=+e.target.value;if(n>=1&&n<=24)S.capacity=n*60;save();render()}
+  if(e.target.id==='pomo'){S.pomo=e.target.checked;save()}
+  if(e.target.id==='file'&&e.target.files[0]){const inp=e.target;inp.files[0].text().then(x=>{const d=JSON.parse(x);if(!valid(d))throw 0;if(confirm('Substituir todos os dados atuais por este backup?')){S={...blank(),...d};loadError=false;save();render()}}).catch(()=>alert('Este arquivo não é um backup válido.')).finally(()=>inp.value='')}
+});
+setInterval(tick,1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('#dlg').open&&!document.activeElement?.matches('input'))render()});
+render();
+if(S.timer&&Date.now()-S.timer.start>108e5)open_('Cronômetro ainda aberto',`<p>“${esc(task(S.timer.taskId).title)}” está contando há mais de 3 horas. Quando você parou?</p><label>Fim<input type="datetime-local" name="end" value="${local(Date.now())}" required></label>`,f=>{const end=+new Date(f.end);if(end<=S.timer.start||end>Date.now()+6e4)return 'Escolha um horário entre o início e agora.';S.logs.push({id:uid(),taskId:S.timer.taskId,start:S.timer.start,end});S.timer=null},'Registrar');
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+navigator.storage?.persist?.().catch(()=>{});
+</script>
+</body>
+</html>
