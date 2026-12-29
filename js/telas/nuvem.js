@@ -37,7 +37,9 @@ function Entrar({ aoVoltar }) {
   if (p.passo === 'criar' || p.passo === 'criarconvite') return html`<p>Tudo certo. Agora crie a chave de acesso deste aparelho, com o rosto, a digital ou o PIN.</p><div class="linha-botoes"><${Acao} class="p" fazer=${() => (p.passo === 'criar' ? N.comecar(codigo, p.d) : N.entrarComConvite(p.c))}>Criar chave de acesso<//>${voltar}</div>`;
   if (p.passo === 'codigo') return html`<p class="nota">No aparelho já ligado, abra Ajustes e toque em “Ligar outro aparelho”. Digite aqui o código que aparecer lá.</p><label class="campo"><span>Código do outro aparelho</span><input class="codigo-campo" value=${codigo} autocomplete="off" autocapitalize="characters" spellcheck=${false} maxlength="24" placeholder="ABCD EFGH JKMN PQRS" onInput=${ev => setCodigo(ev.target.value)} /></label>
     <div class="linha-botoes"><${Acao} class="p" disabled=${codigo.replace(/\W/g, '').length < 16} fazer=${async () => set({ passo: 'criarconvite', c: await N.abrirConvite(codigo) })}>Continuar<//><button onClick=${() => set({ ...p, passo: 'escolha' })}>Voltar</button></div>`;
-  return html`<p>Você já usa a sincronia em outro aparelho.</p><div class="linha-botoes"><button class="p" onClick=${() => { setCodigo(''); set({ ...p, passo: 'codigo' }); }}>Tenho um código</button><${Acao} fazer=${() => N.entrarComChave(p.d)}>Entrar com a chave de acesso<//>${voltar}</div><p class="nota">A chave de acesso serve se este aparelho já foi ligado antes, ou se ela veio pela sua conta Apple ou Google.</p>`;
+  if (p.passo === 'trancada') return html`<p class="ruim" role="alert">A chave confere, mas não consegue abrir os dados da nuvem.</p><p>Se outro aparelho ainda está ligado, peça um código nele. Se não há mais nenhum, apague a cópia da nuvem e comece de novo. O que está neste aparelho continua aqui.</p>
+    <div class="linha-botoes"><button class="p" onClick=${() => { setCodigo(''); set({ ...p, passo: 'codigo' }); }}>Tenho um código</button><${Acao} class="perigo" fazer=${async () => { await N.apagarTrancada(); await abrir(); }}>Apagar a nuvem e recomeçar<//>${voltar}</div><p class="nota">Para recomeçar, você vai precisar do código de entrada, guardado no Cofre do Hub.</p>`;
+  return html`<p>Você já usa a sincronia em outro aparelho.</p><div class="linha-botoes"><button class="p" onClick=${() => { setCodigo(''); set({ ...p, passo: 'codigo' }); }}>Tenho um código</button><${Acao} fazer=${() => N.entrarComChave(p.d).catch(x => { if (!x.trancada) throw x; set({ ...p, passo: 'trancada' }); })}>Entrar com a chave de acesso<//>${voltar}</div><p class="nota">A chave de acesso serve se este aparelho já foi ligado antes, ou se ela veio pela sua conta Apple ou Google.</p>`;
 }
 
 function Desligada() {
@@ -47,7 +49,7 @@ function Desligada() {
 
 const FASES = { ocupado: 'Sincronizando…', pronto: 'Tudo em dia', semrede: 'Sem conexão', entrar: 'Precisa entrar de novo', erro: 'Atenção' };
 function Ligada({ e }) {
-  const n = N.nuvem, [convite, setC] = useState(null), [conf, setConf] = useState(''), [reentrar, setR] = useState(false), fora = n.fase === 'entrar';
+  const n = N.nuvem, [convite, setC] = useState(null), [conf, setConf] = useState(''), [reentrar, setR] = useState(false), fora = n.fase === 'entrar', este = n.aparelhos?.find(a => a.este), so = !fora && este && !este.guarda && n.aparelhos.length === 1;
   useEffect(() => { if (!fora) N.verAparelhos().catch(() => {}); }, [fora]);
   useEffect(() => { if (!convite) return; const t = setTimeout(() => setC(null), convite.ate - Date.now()); return () => clearTimeout(t); }, [convite]);
   const perguntar = (id, texto, botao, fazer) => conf === id && html`<div class="recado" role="alertdialog" aria-label=${botao}><p>${texto}</p><div class="linha-botoes"><${Acao} class="perigo" fazer=${async () => { await fazer(); setConf(''); }}>${botao}<//><button onClick=${() => setConf('')}>Cancelar</button></div></div>`;
@@ -57,8 +59,9 @@ function Ligada({ e }) {
       ${convite && html`<div class="quadro"><p>No outro aparelho: Ajustes, “Ligar a sincronia”, “Tenho um código”.</p><p class="codigo" aria-label="Código">${convite.codigo}</p><p class="nota">Vale até ${hm(minutoDe(convite.ate))} e só uma vez. Não envie para ninguém. No iPhone, instale o app antes e digite dentro dele.</p></div>`}
       <${Lembretes} e=${e} />
       ${n.aparelhos && html`<h3>Aparelhos ligados</h3><ul class="copias">${n.aparelhos.map(a => html`<li key=${a.id}><span>${a.nome}${a.este ? html` <b>(este)</b>` : ''}<br /><span class="nota">${a.este ? 'Usando agora' : `Visto ${quando(a.vista)}`}${a.avisa ? ' · recebe lembretes' : ''}</span></span>${!a.este && html`<button aria-label=${`Remover ${a.nome}`} onClick=${() => setConf(a.id)}>Remover</button>`}</li>${perguntar(a.id, `${a.nome} para de sincronizar. O que já está nele continua lá, e a chave de acesso dele deixa de valer.`, 'Remover aparelho', () => N.removerAparelho(a.id))}`)}</ul>`}
-      <div class="linha-botoes"><button onClick=${() => setConf('sair')}>Sair neste aparelho</button><button class="perigo" onClick=${() => setConf('tudo')}>Apagar tudo da nuvem</button></div>`}
-    ${perguntar('sair', 'Este aparelho para de sincronizar e de receber lembretes. Suas tarefas continuam nele.', 'Sair', N.sair)}
+      <div class="linha-botoes"><button onClick=${async () => { await N.verAparelhos().catch(() => {}); setConf('sair'); }}>Sair neste aparelho</button><button class="perigo" onClick=${() => setConf('tudo')}>Apagar tudo da nuvem</button></div>`}
+    ${so ? perguntar('sair', 'Este é o único aparelho ligado, e a chave de acesso dele não consegue reabrir a cópia da nuvem depois. Por isso, sair também apaga essa cópia. Suas tarefas continuam neste aparelho.', 'Sair e apagar da nuvem', N.apagarNuvem)
+      : perguntar('sair', `Este aparelho para de sincronizar e de receber lembretes. Suas tarefas continuam nele.${este?.guarda ? '' : ' Para voltar, talvez você precise do código de outro aparelho ligado.'}`, 'Sair', N.sair)}
     ${perguntar('tudo', 'Apaga a cópia da nuvem e desliga todos os aparelhos. O que está em cada aparelho continua lá.', 'Apagar da nuvem', N.apagarNuvem)}`;
 }
 

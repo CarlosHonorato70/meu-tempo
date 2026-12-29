@@ -186,8 +186,12 @@ export async function entrarComConvite({ k, passe, d }) {
 export async function entrarComChave(d) {
   const c = await usarChave(await valido(d)), s = await api('/entrar', { ...c.prova, nome: nomeDoAparelho() });
   const k = await c.abrir(s.embrulho) || (conta?.k && X.deB64(conta.k));
-  if (!k) { await api('/aparelho/remover', { id: s.aparelho }, s.token).catch(() => {}); throw new Error('A chave confere, mas este aparelho não consegue abrir os dados com ela. Use o código de um aparelho já ligado.'); }
+  if (!k) { await api('/aparelho/remover', { id: s.aparelho }, s.token).catch(() => {}); throw Object.assign(new Error('A chave confere, mas não consegue abrir os dados. Use o código de um aparelho já ligado.'), { trancada: true }); }
   await ligar(s, k);
+}
+/** Sem nenhum aparelho ligado e sem a chave dos dados, a cópia da nuvem não abre mais. A chave de acesso ainda permite apagá-la. */
+export async function apagarTrancada() {
+  const c = await usarChave((await pedirDesafio()).desafio), s = await api('/entrar', { ...c.prova, nome: nomeDoAparelho() }); await api('/apagar-tudo', {}, s.token);
 }
 /** Código de uso único para ligar outro aparelho. */
 export async function convidar() {

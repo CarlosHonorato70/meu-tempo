@@ -116,7 +116,7 @@ const privadas = {
     exigir(ehTexto(c.hash, 60) && ehTexto(c.v, 500), 400, 'Pedido inválido.');
     await env.DB.batch([env.DB.prepare('DELETE FROM convites'), env.DB.prepare('INSERT INTO convites (hash, v, ate) VALUES (?, ?, ?)').bind(c.hash, c.v, agora + 6e5)]); return {};
   },
-  'GET /aparelhos': async (env, c, agora, s) => ({ aparelhos: (await env.DB.prepare('SELECT id, nome, criada, vista, endereco IS NOT NULL AS avisa FROM sessoes ORDER BY criada').all()).results.map(a => ({ ...a, avisa: !!a.avisa, este: a.id === s.id })) }),
+  'GET /aparelhos': async (env, c, agora, s) => ({ aparelhos: (await env.DB.prepare('SELECT s.id, s.nome, s.criada, s.vista, s.endereco IS NOT NULL AS avisa, c.embrulho IS NOT NULL AS guarda FROM sessoes s LEFT JOIN chaves c ON c.id = s.chave ORDER BY s.criada').all()).results.map(a => ({ ...a, avisa: !!a.avisa, guarda: !!a.guarda, este: a.id === s.id })) }),
   'POST /aparelho/remover': async (env, c) => {
     exigir(ehTexto(c.id, 40), 400, 'Pedido inválido.');
     const a = await env.DB.prepare('DELETE FROM sessoes WHERE id = ? RETURNING chave').bind(c.id).first();
