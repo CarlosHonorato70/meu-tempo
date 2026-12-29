@@ -1,0 +1,11 @@
+{
+  "name": "meu-tempo",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Planejar o dia em blocos, focar e comparar o planejado com o real.",
+  "scripts": {
+    "test": "node --test \"testes/nucleo/*.test.js\"",
+    "versao": "node ferramentas/versao.js"
+  }
+}
