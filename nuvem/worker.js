@@ -53,14 +53,23 @@ async function criarChave(env, c, agora) {
   return env.DB.prepare('INSERT INTO chaves (id, publica, alg, embrulho, criada) VALUES (?, ?, ?, ?, ?)').bind(c.id, c.publica, c.alg, c.embrulho ?? null, agora);
 }
 
-async function podeComecar(env, codigo) {
+const existe = async env => !!(await env.DB.prepare('SELECT 1 FROM chaves UNION ALL SELECT 1 FROM sessoes LIMIT 1').first());
+/** Aparelho sem PIN, digital ou rosto entra sem chave de acesso: a prova é o código que ele acabou de usar. */
+async function prepararEntrada(env, c, agora) {
+  if (!c.semChave) { const g = await criarChave(env, c, agora); return () => g.run(); }
+  exigir(ehTexto(c.nome, 60), 400, 'Pedido inválido.'); c.id = ''; return async () => {};
+}
+const apagarTudo = env => env.DB.batch(['itens', 'chaves', 'sessoes', 'convites', 'avisos'].map(t => env.DB.prepare('DELETE FROM ' + t)));
+async function conferirCodigo(env, codigo) {
   exigir((env.CODIGO_DE_ENTRADA || '').trim().length >= 12, 503, 'O servidor ainda não tem um código de entrada.');
   exigir(ehTexto(codigo, 200) && await iguais(codigo.trim(), env.CODIGO_DE_ENTRADA.trim()), 403, 'O código de entrada não confere.');
-  exigir(!(await env.DB.prepare('SELECT 1 FROM chaves LIMIT 1').first()), 409, 'A sincronia já foi iniciada em outro aparelho.');
+}
+async function podeComecar(env, codigo) {
+  await conferirCodigo(env, codigo); exigir(!await existe(env), 409, 'A sincronia já foi iniciada em outro aparelho.');
 }
 
 const publicas = {
-  'GET /situacao': async env => ({ existe: !!(await env.DB.prepare('SELECT 1 FROM chaves LIMIT 1').first()), push: env.VAPID_PUBLICA || '' }),
+  'GET /situacao': async env => ({ existe: await existe(env), push: env.VAPID_PUBLICA || '' }),
   'POST /desafio': async (env, c, agora) => {
     // Confere o código antes, para não deixar uma chave de acesso perdida no aparelho.
     if (c.codigo != null) await podeComecar(env, c.codigo);
@@ -69,8 +78,10 @@ const publicas = {
   // Só o dono começa uma conta, e só uma vez.
   'POST /comecar': async (env, c, agora) => {
     await podeComecar(env, c.codigo);
-    await (await criarChave(env, c, agora)).run(); return abrirSessao(env, c.id, c.nome, agora);
+    await (await prepararEntrada(env, c, agora))(); return abrirSessao(env, c.id, c.nome, agora);
   },
+  // Perdeu todos os aparelhos: com o código de entrada dá para apagar a cópia (nunca para ler) e recomeçar.
+  'POST /recomecar': async (env, c) => { await conferirCodigo(env, c.codigo); await apagarTudo(env); return {}; },
   'POST /entrar': async (env, c, agora) => {
     exigir(ehTexto(c.id, 1500) && ehTexto(c.assinatura, 2000) && ehTexto(c.nome, 60), 400, 'Pedido inválido.');
     const k = await env.DB.prepare('SELECT * FROM chaves WHERE id = ?').bind(c.id).first(); exigir(k, 403, 'Esta chave não está ligada ao Meu Tempo.');
@@ -88,9 +99,9 @@ const publicas = {
   },
   'POST /convite/entrar': async (env, c, agora) => {
     const [ate, n, m] = String(c.passe).split('.'); exigir(m && await iguais(m, await mac(env, `passe${ate}.${n}`)) && +ate > agora, 403, 'O convite venceu. Gere outro código.');
-    const gravar = await criarChave(env, c, agora);
+    const gravar = await prepararEntrada(env, c, agora);
     const r = await env.DB.prepare('INSERT OR IGNORE INTO usados (nonce, ate) VALUES (?, ?)').bind(n, +ate).run(); exigir(r.meta.changes === 1, 403, 'Este convite já foi usado.');
-    await gravar.run(); return abrirSessao(env, c.id, c.nome, agora);
+    await gravar(); return abrirSessao(env, c.id, c.nome, agora);
   },
 };
 
@@ -132,9 +143,7 @@ const privadas = {
     exigir(Array.isArray(c.quando) && c.quando.length <= 300 && c.quando.every(Number.isSafeInteger), 400, 'Pedido inválido.');
     await env.DB.batch([env.DB.prepare('DELETE FROM avisos WHERE quando > ?').bind(agora), env.DB.prepare('INSERT OR IGNORE INTO avisos (quando) SELECT value FROM json_each(?1) WHERE value > ?2').bind(JSON.stringify(c.quando), agora)]); return {};
   },
-  'POST /apagar-tudo': async env => {
-    await env.DB.batch(['itens', 'chaves', 'sessoes', 'convites', 'avisos'].map(t => env.DB.prepare('DELETE FROM ' + t))); return {};
-  },
+  'POST /apagar-tudo': async env => { await apagarTudo(env); return {}; },
 };
 // Só os serviços de avisos dos navegadores: o servidor não pode ser usado para chamar outros endereços.
 export const servico = h => h === 'fcm.googleapis.com' || ['.push.apple.com', '.push.services.mozilla.com', '.notify.windows.com'].some(f => h.endsWith(f));

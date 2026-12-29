@@ -170,8 +170,9 @@ async function ligar(s, k) {
   mostrar({ fase: 'ocupado', texto: '', aparelhos: null }); await sincronizarJa();
   renovarInscricao().catch(() => {});
 }
-export async function comecar(codigo, d) {
-  const k = X.novaChave(), c = await criarChave(await valido(d), k);
+const entrada = async (d, k, semChave) => (semChave ? { semChave: true } : criarChave(await valido(d), k));
+export async function comecar(codigo, d, semChave) {
+  const k = X.novaChave(), c = await entrada(d, k, semChave);
   await ligar(await api('/comecar', { ...c, codigo, nome: nomeDoAparelho() }), k);
 }
 export async function abrirConvite(texto) {
@@ -179,8 +180,8 @@ export async function abrirConvite(texto) {
   const r = await api('/convite/abrir', { hash: await X.procuraDoCodigo(c) });
   return { k: await X.desembrulhar(X.bytesDoCodigo(c), r.v), passe: r.passe, d: await pedirDesafio() };
 }
-export async function entrarComConvite({ k, passe, d }) {
-  const c = await criarChave(await valido(d), k);
+export async function entrarComConvite({ k, passe, d }, semChave) {
+  const c = await entrada(d, k, semChave);
   await ligar(await api('/convite/entrar', { ...c, passe, nome: nomeDoAparelho() }), k);
 }
 export async function entrarComChave(d) {
@@ -189,6 +190,7 @@ export async function entrarComChave(d) {
   if (!k) { await api('/aparelho/remover', { id: s.aparelho }, s.token).catch(() => {}); throw Object.assign(new Error('A chave confere, mas não consegue abrir os dados. Use o código de um aparelho já ligado.'), { trancada: true }); }
   await ligar(s, k);
 }
+export const recomecarNuvem = codigo => api('/recomecar', { codigo });
 /** Sem nenhum aparelho ligado e sem a chave dos dados, a cópia da nuvem não abre mais. A chave de acesso ainda permite apagá-la. */
 export async function apagarTrancada() {
   const c = await usarChave((await pedirDesafio()).desafio), s = await api('/entrar', { ...c.prova, nome: nomeDoAparelho() }); await api('/apagar-tudo', {}, s.token);
