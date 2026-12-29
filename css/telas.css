@@ -14,6 +14,9 @@
 @media(max-width:560px){.filtros{flex-wrap:wrap}.filtros .busca{flex:1 0 100%}}
 @media(max-width:380px){.opcoes span{padding:4px 8px}}
 
+.topo-tarefas{display:flex;align-items:center;justify-content:space-between;gap:8px}.topo-tarefas .leve{margin:-8px 0;padding:8px 10px;white-space:nowrap}
+.grupo-dia h2,.grupo-dia h3{margin:22px 0 2px}.grupo-dia small{font-weight:450;color:var(--tinta2);margin-left:4px;font-variant-numeric:tabular-nums}.lado-rola *+.grupo-dia h3{margin-top:20px}.g-atrasadas h2,.g-atrasadas h3{color:var(--perigo)}
+
 /* Foco */
 .barra-foco{grid-area:barra;display:flex;align-items:center;gap:2px;padding:4px 8px 4px 0;background:var(--cor);color:var(--na-cor);min-height:58px;min-width:0}.barra-foco button{color:inherit;border:0;background:none}.barra-meio{flex:1;min-width:0;justify-content:flex-start;gap:12px;text-align:left}.barra-meio b{font-size:1.3rem}.barra-meio span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .foco{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding-bottom:24px!important}
@@ -24,7 +27,11 @@
 .foco-subs{margin-top:18px;text-align:left;width:min(100%,420px);border-top:1.5px solid var(--linha)}.foco-subs li{border-bottom:1.5px solid var(--linha)}.foco-subs .check input:checked+span{color:var(--tinta2)}
 .foco-escolha h2{margin:20px 0 4px}.quadro{background:var(--papel);border:1.5px solid var(--linha);border-radius:10px;padding:8px 14px;margin-top:10px}.quadro>.nota{padding:6px 0}
 .comecar{width:100%;justify-content:flex-start;text-align:left;border:0;border-bottom:1.5px solid var(--linha);border-radius:0;background:none;min-height:62px;padding:8px 0;gap:14px}.comecar .ic{color:var(--caneta)}.comecar b,.comecar small{display:block;overflow-wrap:anywhere}.comecar small{color:var(--tinta2);font-weight:450}
-.comecar.vez{background:var(--papel);border:2px solid var(--caneta);border-radius:10px;padding:12px 14px;margin:4px 0}
+/* A próxima tarefa: um botão só, do cartão inteiro */
+.comecar.vez{flex-direction:column;align-items:stretch;gap:16px;background:var(--papel);border:1.5px solid var(--linha);border-left:6px solid var(--cor);border-radius:10px;padding:16px;margin:4px 0}.comecar.vez b{font-size:1.4rem;line-height:1.2;font-weight:700}.comecar.vez small{font-size:.98rem;margin-top:4px}
+.comecar-ja{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;border-radius:8px;background:var(--caneta);color:var(--na-caneta);font-size:1.1rem;font-weight:650}.comecar .comecar-ja .ic{color:inherit}
+.cronometro{margin-top:4px}
+.foco-duplo{height:100%;display:grid;grid-template-columns:minmax(420px,1fr) minmax(0,1.15fr)}.foco-duplo>.tela{overflow:hidden auto;min-height:0}.foco-duplo>.agenda-area{border-left:1.5px solid var(--linha)}.foco-duplo>.agenda-area>h2{padding:30px 18px 14px}
 
 /* Semana no celular */
 .dia-linha{border-bottom:1.5px solid var(--linha);padding:6px 0 12px}.dia-linha.hoje .dia-nome b{text-decoration:underline;text-decoration-color:var(--margem);text-decoration-thickness:3px;text-underline-offset:4px}

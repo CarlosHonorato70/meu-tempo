@@ -10,7 +10,7 @@ App para planejar o dia em blocos, focar com cronômetro e comparar o planejado 
 - `npm test`: regras e servidor, em segundos.
 - Testes de uso real (Playwright em Python), na pasta `testes/navegador`. O ambiente fica fora do repositório, em `~/meu-tempo-trabalho`. Para rodar vários ao mesmo tempo, no Git Bash:
   `~/meu-tempo-trabalho/par.sh "dia.py iphone" "arrastar.py computador" "nuvem.py"`
-  - `dia.py`, `arrastar.py` e `topo.py` (topo de Hoje e aviso com Desfazer) pedem a tela: `iphone`, `android` ou `computador`.
+  - `dia.py`, `arrastar.py`, `topo.py` (topo de Hoje e aviso com Desfazer) e `telas.py` (Tarefas por dia, diferença na agenda, Semana e Foco) pedem a tela: `iphone`, `android` ou `computador`.
   - `fotos.py <tela> <claro|escuro> [chromium|webkit]` fotografa tudo em `testes/capturas` e acusa cortes e alvos pequenos. Use ao mexer no visual.
   - `nuvem.py` e `sempin.py` usam o simulador do Cloudflare, nunca o servidor real.
 - `python testes/navegador/servidor.py`: abre o app em `http://127.0.0.1:8123/meu-tempo/`.

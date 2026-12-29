@@ -23,7 +23,7 @@ export function tecla(ev) {
   if (/^[1-6]$/.test(k)) return usar(() => A.trocarAba(ABAS[k - 1][0]));
   switch (k.length === 1 ? k.toLowerCase() : k) {
     case 'n': return usar(() => abrirFolha('nova'));
-    case '/': return usar(() => { const c = document.querySelector('[data-busca]'); if (c?.offsetParent) return c.focus(); A.trocarAba('tarefas'); requestAnimationFrame(() => document.querySelector('[data-busca]')?.focus()); });
+    case '/': return usar(() => { const c = document.querySelector('[data-busca]'); if (c?.offsetParent) return c.focus(); nav.filtro = { ...nav.filtro, aberto: true }; A.trocarAba('tarefas'); requestAnimationFrame(() => document.querySelector('[data-busca]')?.focus()); });
     case 'p': return usar(() => abrirFolha('planejar', { dia: nav.dia < hoje() ? hoje() : nav.dia }));
     case 'f': return usar(() => A.trocarAba('foco'));
     case 'h': return usar(A.verHoje);

@@ -3,6 +3,7 @@ import { html, useState, useRef, useLayoutEffect, Icone, Projeto, corDe } from '
 import { duracao, nomeDia, hm } from '../nucleo/datas.js';
 import { descrever } from '../nucleo/repeticao.js';
 import { realDaTarefa } from '../nucleo/relatorio.js';
+import { proximosBlocos, gruposPorDia } from '../nucleo/tarefas.js';
 import { entender } from '../nucleo/frase.js';
 import { minutoDe } from '../nucleo/datas.js';
 import { abrirFolha, hoje, nav } from '../app/nav.js';
@@ -11,11 +12,7 @@ import * as A from '../app/acoes.js';
 let cache = {};
 /** Próximo bloco de cada tarefa, calculado uma vez por mudança. */
 function proximos(e, h) {
-  if (cache.blocos !== e.blocos || cache.h !== h) {
-    const mapa = new Map();
-    for (const b of e.blocos) { if (b.dia < h) continue; const a = mapa.get(b.tarefa); if (!a || b.dia < a.dia || (b.dia === a.dia && b.inicio < a.inicio)) mapa.set(b.tarefa, b); }
-    cache = { blocos: e.blocos, h, mapa };
-  }
+  if (cache.blocos !== e.blocos || cache.tarefas !== e.tarefas || cache.h !== h) cache = { blocos: e.blocos, tarefas: e.tarefas, h, mapa: proximosBlocos(e, h) };
   return cache.mapa;
 }
 
@@ -34,6 +31,13 @@ export function Cartao({ e, t, agora, dia }) {
     <button class="cartao-meio" onClick=${() => abrirFolha('tarefa', { id: t.id })}><b>${t.prio === 1 && !feita && html`<em class="alta">Alta</em>`}${t.titulo}</b><span class="meta"><${Projeto} e=${e} id=${t.projeto} />${partes.filter(Boolean)}</span></button>
     ${!feita && html`<div class="cartao-acoes">${!bloco && html`<button class="so-icone" aria-label=${`Planejar horário para ${t.titulo}`} title="Planejar horário" onClick=${() => abrirFolha('encaixe', { id: t.id, dia: dia || (nav.dia < h ? h : nav.dia) })}><${Icone} n="hoje" /></button>`}
       <button class="so-icone play" disabled=${correndo} aria-label=${correndo ? `${t.titulo} está em foco` : `Começar foco em ${t.titulo}`} title="Começar foco" onClick=${() => { A.focar(t.id); A.trocarAba('foco'); }}><${Icone} n="play" /></button></div>`}</li>`;
+}
+
+/** Listas com título por dia. Corta em `max` tarefas, somando todas as partes. */
+export function PorDia({ e, lista, agora, h, dia, max = Infinity, nivel = 'h2' }) {
+  let resta = max;
+  return gruposPorDia(e, lista, h, proximos(e, h)).map(g => { const l = g.tarefas.slice(0, resta); resta -= l.length;
+    return l.length > 0 && html`<section key=${g.k} class=${'grupo-dia g-' + g.k} aria-label=${g.nome}><${nivel}>${g.nome} <small>${g.tarefas.length}</small><//><ul class="lista">${l.map(t => html`<${Cartao} key=${t.id} e=${e} t=${t} agora=${agora} dia=${dia} />`)}</ul></section>`; });
 }
 
 export function EntradaRapida({ e, extra, foco, aoCriar, agora }) {

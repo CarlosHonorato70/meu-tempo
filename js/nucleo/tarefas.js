@@ -96,13 +96,37 @@ export function excluir(e, id, agora) {
 /** Caixa de entrada: aberta, sem projeto, sem prazo e sem dia. */
 export const naCaixa = t => !t.projeto && !t.prazo && !t.dia && !t.repetir;
 
+/** Próximo horário de cada tarefa, de hoje em diante. Não conta plano já resolvido nem a vez que a repetida já cumpriu. */
+export function proximosBlocos(e, hoje) {
+  const tarefas = new Map(e.tarefas.map(t => [t.id, t])), mapa = new Map();
+  for (const b of e.blocos) {
+    const t = tarefas.get(b.tarefa); if (b.dia < hoje || b.resolvido || (t?.repetir && b.dia < t.dia)) continue;
+    const a = mapa.get(b.tarefa); if (!a || b.dia < a.dia || (b.dia === a.dia && b.inicio < a.inicio)) mapa.set(b.tarefa, b);
+  }
+  return mapa;
+}
+/** Prazo vencido, ou ficou de um dia que passou sem ganhar outro horário. */
+const atrasada = (t, hoje, bloco) => !!(t.prazo && t.prazo < hoje) || !!(t.dia && t.dia < hoje && !bloco);
+
+/** Separa tarefas abertas em Atrasadas, Hoje, Próximos dias e Sem dia; dentro de cada parte, por dia e horário. */
+export function gruposPorDia(e, lista, hoje, blocos = proximosBlocos(e, hoje)) {
+  const g = { atrasadas: [], hoje: [], proximos: [], semDia: [] };
+  for (const t of lista) {
+    const b = blocos.get(t.id), dia = b?.dia || (t.dia >= hoje ? t.dia : '') || t.prazo;
+    const k = atrasada(t, hoje, b) ? 'atrasadas' : !dia ? 'semDia' : dia <= hoje ? 'hoje' : 'proximos';
+    g[k].push({ t, dia: k === 'atrasadas' ? [t.prazo, t.dia].filter(d => d && d < hoje).sort()[0] : dia, inicio: b?.inicio ?? 1440 });
+  }
+  return [['atrasadas', 'Atrasadas'], ['hoje', 'Hoje'], ['proximos', 'Próximos dias'], ['semDia', 'Sem dia']].filter(([k]) => g[k].length)
+    .map(([k, nome]) => ({ k, nome, tarefas: g[k].sort((x, y) => x.dia.localeCompare(y.dia) || (k === 'atrasadas' ? 0 : x.inicio - y.inicio) || x.t.prio - y.t.prio).map(x => x.t) }));
+}
+
 export function filtrar(e, { texto = '', projeto = '', prio = 0, lista = 'abertas' }, hoje) {
   const q = semAcento(texto.trim()), nome = id => e.projetos.find(p => p.id === id)?.nome || '';
-  const temBloco = new Set(e.blocos.filter(b => b.dia >= hoje).map(b => b.tarefa));
+  const proximos = lista === 'atrasadas' && proximosBlocos(e, hoje), temBloco = new Set(e.blocos.filter(b => b.dia >= hoje).map(b => b.tarefa));
   return e.tarefas.filter(t => !t.excluida
     && (lista === 'feitas' ? t.feitaEm : !t.feitaEm)
     && (lista !== 'caixa' || naCaixa(t) && !temBloco.has(t.id))
-    && (lista !== 'atrasadas' || t.prazo && t.prazo < hoje)
+    && (lista !== 'atrasadas' || atrasada(t, hoje, proximos.get(t.id)))
     && (!projeto || t.projeto === projeto) && (!prio || t.prio === prio)
     && (!q || semAcento([t.titulo, t.nota, nome(t.projeto), ...t.subs.map(s => s.titulo)].join(' ')).includes(q)))
     .sort((a, b) => (lista === 'feitas' ? b.feitaEm - a.feitaEm

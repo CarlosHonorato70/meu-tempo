@@ -16,7 +16,7 @@
 .compacta>.topo-tela{padding:8px 16px}.compacta .ritual{margin-top:6px}
 .recados-linha{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 8px}.recados-linha .recado{width:auto;flex:1 1 auto;padding:8px 12px;text-align:center}
 .compacta>.trilho{flex:none;margin:3px 16px 8px}
-.compacta .topo-faixas b{color:var(--tinta);font-size:1rem;font-variant-numeric:tabular-nums}.compacta .topo-faixas .leg{gap:5px;white-space:nowrap}
+.totais b{color:var(--tinta);font-size:1rem;font-variant-numeric:tabular-nums}.totais .leg{gap:5px;white-space:nowrap}
 
 /* Folha pautada */
 .grade{flex:1;min-height:0;overflow:hidden auto;background:var(--papel);border-top:1.5px solid var(--linha);position:relative;overscroll-behavior:contain;--h:72px;--ml:50px}
@@ -39,7 +39,8 @@
 .bloco.baixo .alca{height:9px}.bloco.baixo .alca::after{height:3px;bottom:3px}
 .previsto{position:absolute;inset:auto 4px;border:1.5px dotted var(--cor);border-radius:6px;padding:2px 6px;font-size:.82rem;color:var(--tinta2);overflow:hidden;pointer-events:none}.previsto .ic{display:inline;vertical-align:-1px}
 .feito-real{position:absolute;min-height:4px;padding:3px 7px;border:0;border-radius:5px;background:var(--cor);color:var(--na-cor);background-clip:content-box;align-items:flex-start;justify-content:flex-start;text-align:left;font-size:.84rem;line-height:1.2;overflow:hidden;font-weight:550;box-shadow:inset 0 0 0 1px var(--papel)}
-.feito-real{background-clip:border-box}.feito-real span{overflow:hidden;max-height:100%;overflow-wrap:anywhere}.feito-real.baixo{padding-block:0}.feito-real.vivo{border-bottom:4px solid var(--margem);border-radius:5px 5px 0 0}
+.feito-real{background-clip:border-box}.feito-real span{overflow:hidden;max-height:100%;overflow-wrap:anywhere}.feito-real.baixo{padding-block:0}/* A diferença fica no pé, onde o trabalho terminou. */
+.feito-real.so-dif{align-items:flex-end}.dif{display:block;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}.feito-real.vivo{border-bottom:4px solid var(--margem);border-radius:5px 5px 0 0}
 .agora{position:absolute;inset:auto 0 auto 0;height:0;border-top:2px solid var(--margem);z-index:2;pointer-events:none}.agora span{position:absolute;right:100%;top:-11px;background:var(--margem);color:#fff;font-size:.8rem;font-weight:650;line-height:20px;padding:0 5px;border-radius:4px;font-variant-numeric:tabular-nums}
 [data-tema=escuro] .agora span{color:var(--escuro)}
 .fantasma{position:fixed;z-index:60;pointer-events:none;border-radius:8px;background:var(--cor,var(--caneta));color:var(--escuro);padding:3px 10px;overflow:hidden;box-shadow:var(--sombra);line-height:1.2;font-size:.92rem}.fantasma b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fantasma.solto{opacity:.92}
@@ -54,4 +55,13 @@
 .semana .coluna{border-left:1px solid var(--linha)}.semana .horas+.coluna{border-left:0}.semana .faixa-plano{flex:1}.semana .faixa-real{flex:0 0 12px;border-left:0}.semana .faixa-real .feito-real{padding:0;border-radius:3px}.semana .faixa-real .feito-real span{display:none}
 .semana .bloco{padding:1px 2px}.semana .bloco-dentro{padding:2px 6px}.semana .bloco b{font-size:.86rem}.semana .bloco-h{font-size:.76rem}
 .semana .coluna.hoje .agora span{display:none}
+/* Bloco estreito: com o mouse ou o teclado, mostra o nome inteiro por cima. O toque abre a janela, que já traz o nome. */
+.semana .bloco-dentro{pointer-events:none}.semana .bloco:focus-visible{z-index:3}
+.semana .bloco:focus-visible .bloco-dentro{position:absolute;inset:1px auto auto 2px;z-index:1;height:auto;min-height:calc(100% - 2px);width:max-content;min-width:calc(100% - 4px);max-width:230px;padding:3px 8px 5px;border-style:solid;box-shadow:var(--sombra)}
+.semana .coluna:nth-last-child(-n+2) .bloco:focus-visible .bloco-dentro{inset:1px 2px auto auto}
+.semana .bloco:focus-visible b{display:block;white-space:normal;overflow:visible}.semana .bloco:focus-visible .bloco-h{display:block}
+@media(hover:hover){html:not(.arrastando) .semana .bloco:hover{z-index:4}
+html:not(.arrastando) .semana .bloco:hover .bloco-dentro{position:absolute;inset:1px auto auto 2px;z-index:1;height:auto;min-height:calc(100% - 2px);width:max-content;min-width:calc(100% - 4px);max-width:230px;padding:3px 8px 5px;border-style:solid;box-shadow:var(--sombra)}
+html:not(.arrastando) .semana .coluna:nth-last-child(-n+2) .bloco:hover .bloco-dentro{inset:1px 2px auto auto}
+html:not(.arrastando) .semana .bloco:hover b{display:block;white-space:normal;overflow:visible}html:not(.arrastando) .semana .bloco:hover .bloco-h{display:block}}
 .topo-dia{flex:1 1 0;min-width:0;flex-direction:column;gap:0;border:0;border-left:1px solid var(--linha);border-radius:0;padding:6px 4px;min-height:52px;background:none}.topo-dia span{font-size:.8rem;font-weight:450;color:var(--tinta2);white-space:nowrap}.topo-dia.hoje b{color:var(--caneta);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px;text-decoration-color:var(--margem)}

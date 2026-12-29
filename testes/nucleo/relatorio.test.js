@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { resumo, errosDeEstimativa } from '../../js/nucleo/relatorio.js';
+import { resumo, errosDeEstimativa, comparados } from '../../js/nucleo/relatorio.js';
 import { csvRegistros, csvResumo } from '../../js/nucleo/csv.js';
 import * as T from '../../js/nucleo/tarefas.js';
 import { novo, tarefa, bloco, em, HOJE } from './apoio.js';
@@ -19,4 +19,13 @@ test('erro de estimativa por projeto e por tamanho, com repetidas separadas', ()
 test('planilha: separa a meia-noite, usa vírgula e neutraliza fórmulas', () => {
   const e = novo(), a = tarefa(e, '=1+1;"x"'); reg(e, a, '23:59', '00:00:30', HOJE, AM); const c = csvRegistros(e, HOJE, '2026-12-31'); const l = c.split('\r\n');
   assert.equal(l.length, 3); assert.equal(l[1], '"29/12/2026";"23:59";"24:00";"1";"\'=1+1;""x""";""'); assert.ok(l[2].includes('"0,5"')); bloco(e, a, HOJE, '09:00', 60); assert.ok(csvResumo(e, HOJE, AM, em('12:00', AM)).includes('"29/12/2026";"60";"1";"-59"'));
+});
+test('real comparado ao plano: só no último trecho, e "a menos" só depois que o horário acaba', () => {
+  const e = novo(), t = tarefa(e, 'A'), u = tarefa(e, 'Sem plano'); bloco(e, t, HOJE, '09:00', 60);
+  reg(e, t, '09:00', '09:20'); reg(e, t, '11:00', '11:20'); reg(e, u, '10:00', '10:30');
+  const difs = h => comparados(e, HOJE, em(h)).map(x => [x.noPlano, x.dif]);
+  assert.deepEqual(difs('12:00'), [[true, null], [false, null], [false, -20]]);
+  e.blocos[0].inicio = 780; assert.deepEqual(difs('12:00'), [[false, null], [false, null], [false, null]], 'ainda há horário pela frente');
+  e.registros[1].fim = em('12:00'); assert.deepEqual(difs('12:30').at(-1), [false, 20]);
+  T.concluir(e, t.id, em('12:30')); e.registros[1].fim = em('11:20'); assert.equal(comparados(e, HOJE, em('12:31')).at(-1).dif, -20, 'concluída antes do horário');
 });

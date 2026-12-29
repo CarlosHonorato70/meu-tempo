@@ -1,6 +1,8 @@
 import { acharTarefa, acharProjeto } from './estado.js';
 import { trechoAtual } from './cronometro.js';
-import { inicioDoDia, somaDias, listaDias, diaDe, MIN } from './datas.js';
+import { doDia } from './blocos.js';
+import { blocoFeito } from './dia.js';
+import { minutoDe, inicioDoDia, somaDias, listaDias, diaDe, MIN } from './datas.js';
 
 export const registrosCom = (e, agora) => { const t = trechoAtual(e.ativo, agora); return t ? [...e.registros, t] : e.registros; };
 const corte = (r, a, b) => Math.max(0, Math.min(r.fim, b) - Math.max(r.inicio, a));
@@ -10,6 +12,20 @@ export function reaisDoDia(e, dia, agora) {
   const a = inicioDoDia(dia), b = inicioDoDia(somaDias(dia, 1));
   return registrosCom(e, agora).filter(r => corte(r, a, b) > 0)
     .map(r => ({ registro: r, ini: (Math.max(r.inicio, a) - a) / MIN, fim: (Math.min(r.fim, b) - a) / MIN })).sort((x, y) => x.ini - y.ini);
+}
+/**
+ * Os trechos reais do dia, comparados com o plano da mesma tarefa. `noPlano`: caiu no horário planejado.
+ * `dif` (minutos, só no último trecho): quanto a mais ou a menos. Fica null sem plano, ou enquanto ainda dá tempo de completar.
+ */
+export function comparados(e, dia, agora) {
+  const reais = reaisDoDia(e, dia, agora), blocos = doDia(e, dia), hoje = diaDe(agora);
+  return reais.map((x, i) => {
+    const id = x.registro.tarefa, meus = blocos.filter(b => b.tarefa === id), noPlano = meus.some(b => b.inicio < x.fim && x.ini < b.inicio + b.dur);
+    if (!meus.length || reais.some((y, j) => j > i && y.registro.tarefa === id)) return { ...x, noPlano, dif: null };
+    const dif = Math.round(reais.reduce((n, y) => (y.registro.tarefa === id ? n + y.fim - y.ini : n), 0) - meus.reduce((n, b) => n + b.dur, 0));
+    const acabou = x.registro.id && (dia < hoje || meus.every(b => blocoFeito(e, b) || minutoDe(agora) >= b.inicio + b.dur));
+    return { ...x, noPlano, dif: dif > 0 || acabou ? dif : null };
+  });
 }
 /** Minutos reais em [de, ate), com filtro opcional por tarefa. */
 export function real(e, de, ate, agora, tarefa) {

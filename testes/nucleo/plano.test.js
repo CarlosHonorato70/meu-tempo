@@ -39,6 +39,18 @@ test('pular ocorrência não conta como feita', () => {
   const e = novo(), t = T.criar(e, { titulo: 'A', dia: '2026-12-25', repetir: r() }, em('08:00')); T.pular(e, t.id, em('09:00'));
   assert.equal(t.dia, HOJE); assert.equal(feitasNoDia(e, HOJE).length, 0); T.pular(e, t.id, em('09:00')); assert.equal(t.dia, '2026-12-30');
 });
+test('tarefas por dia: ordem do horário, atraso e repetida que já cumpriu a vez', () => {
+  const e = novo(), t = (n, o) => tarefa(e, n, o), ONTEM = '2026-12-28', AMANHA = '2026-12-30';
+  const tarde = t('Tarde'), cedo = t('Cedo'); bloco(e, tarde, HOJE, '17:00', 30); bloco(e, cedo, HOJE, '09:00', 30);
+  t('Hoje sem hora', { dia: HOJE }); t('Vence hoje', { prazo: HOJE }); t('Solta'); t('Vence sexta', { prazo: '2027-01-01' }); t('Amanhã', { dia: AMANHA });
+  t('Prazo vencido', { prazo: '2026-12-27' }); t('Ficou de ontem', { dia: ONTEM });
+  const levada = t('Levada'); bloco(e, levada, HOJE, '08:00', 30).resolvido = true; levada.dia = AMANHA;
+  const rep = t('Repete', { repetir: { unidade: 'dia', cada: 1 }, dia: HOJE }); bloco(e, rep, HOJE, '07:00', 30); T.concluir(e, rep.id, em('07:30'));
+  const g = Object.fromEntries(T.gruposPorDia(e, T.filtrar(e, {}, HOJE), HOJE).map(x => [x.k, x.tarefas.map(y => y.titulo)]));
+  assert.deepEqual(g.atrasadas, ['Prazo vencido', 'Ficou de ontem']); assert.deepEqual(g.hoje.slice(0, 2), ['Cedo', 'Tarde']); assert.deepEqual(g.hoje.slice(2).sort(), ['Hoje sem hora', 'Vence hoje']);
+  assert.deepEqual(g.proximos.slice(0, 3).sort(), ['Amanhã', 'Levada', 'Repete']); assert.equal(g.proximos[3], 'Vence sexta'); assert.deepEqual(g.semDia, ['Solta']);
+  assert.deepEqual(T.filtrar(e, { lista: 'atrasadas' }, HOJE).map(x => x.titulo).sort(), [...g.atrasadas].sort(), 'a aba e a parte da lista contam o mesmo');
+});
 test('conflitos por trecho do dia: cadeia fica junta, encostar não conta', () => {
   const b = (id, inicio, dur) => ({ id, inicio, dur }), l = [b('e', 600, 30), b('a', 0, 60), b('b', 50, 60), b('c', 100, 60), b('d', 160, 60), b('f', 610, 5), b('g', 620, 30)];
   assert.deepEqual(gruposDeConflito(l).map(g => g.map(x => x.id)), [['a', 'b', 'c'], ['e', 'f', 'g']]);

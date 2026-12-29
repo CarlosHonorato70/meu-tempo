@@ -24,7 +24,7 @@ with sync_playwright() as pw:
     aba('Hoje'); p.locator('[data-bloco=b4]').click(); foto(p, 'folha-bloco'); p.keyboard.press('Escape')
     p.get_by_role('button', name='Planejar o dia').click(); foto(p, 'planejar1'); p.locator('.destino').get_by_role('button', name='Hoje').click(); p.get_by_role('button', name='Continuar').click(); foto(p, 'planejar2'); p.get_by_role('button', name='Ver horários livres').click(); foto(p, 'planejar3'); p.keyboard.press('Escape')
     p.get_by_role('button', name='Fechar o dia').click(); foto(p, 'fechar'); p.keyboard.press('Escape')
-    aba('Tarefas'); p.locator('[data-tarefa=t2] .cartao-meio').click(); foto(p, 'folha-tarefa'); p.locator('.folha-corpo').evaluate('m => m.scrollTo(0, 9999)'); foto(p, 'folha-tarefa-fim'); p.keyboard.press('Escape')
+    aba('Tarefas'); (p.get_by_role('button', name='Buscar', exact=True).click(), foto(p, 'tarefas-busca'), p.get_by_role('button', name='Fechar busca').click()) if tela != 'computador' else None; p.locator('[data-tarefa=t2] .cartao-meio').click(); foto(p, 'folha-tarefa'); p.locator('.folha-corpo').evaluate('m => m.scrollTo(0, 9999)'); foto(p, 'folha-tarefa-fim'); p.keyboard.press('Escape')
     p.keyboard.press('n'); p.locator('dialog input').fill('Relatório amanhã 14h 45min #clínica'); foto(p, 'folha-nova'); p.keyboard.press('Escape')
     p.locator('[data-tarefa=t1] .play').click(); p.clock.run_for(3000); foto(p, 'foco-correndo'); aba('Hoje'); foto(p, 'hoje-correndo')
     v = pagina(nav, url, tela, None); v.emulate_media(color_scheme='dark' if tema == 'escuro' else 'light')

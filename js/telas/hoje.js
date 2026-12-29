@@ -1,6 +1,6 @@
 import { html, Icone, Vazio, corDe } from './ui.js';
 import { Grade } from './agenda.js';
-import { Cartao, EntradaRapida } from './cartao.js';
+import { Cartao, EntradaRapida, PorDia } from './cartao.js';
 import { nav, hoje, abrirFolha } from '../app/nav.js';
 import * as A from '../app/acoes.js';
 import { carga, semHorario, sobras } from '../nucleo/dia.js';
@@ -70,7 +70,8 @@ export function ListaLado({ e, dia, soltas, agora }) {
   return html`<h2 class="lado-t">Tarefas</h2><${EntradaRapida} e=${e} agora=${agora} extra=${{}} />
     <${Busca} />
     <div class="lado-rola">${soltas.length > 0 && !f.texto && html`<h3>${dia === h ? 'Para hoje' : 'Para este dia'}, sem horário</h3><ul class="lista">${soltas.map(t => html`<${Cartao} key=${t.id} e=${e} t=${t} agora=${agora} dia=${dia} />`)}</ul>`}
-    ${resto.length > 0 && html`<h3>${f.texto ? 'Encontradas' : 'Abertas'}</h3><ul class="lista">${(f.texto ? [...soltas.filter(t => filtrar(e, { texto: f.texto }, h).includes(t)), ...resto] : resto).map(t => html`<${Cartao} key=${t.id} e=${e} t=${t} agora=${agora} dia=${dia} />`)}</ul>`}
+    ${resto.length > 0 && !f.texto && html`<${PorDia} e=${e} lista=${resto} agora=${agora} h=${h} dia=${dia} nivel="h3" />`}
+    ${f.texto && resto.length > 0 && html`<h3>Encontradas</h3><ul class="lista">${[...soltas.filter(t => filtrar(e, { texto: f.texto }, h).includes(t)), ...resto].map(t => html`<${Cartao} key=${t.id} e=${e} t=${t} agora=${agora} dia=${dia} />`)}</ul>`}
     ${!resto.length && !soltas.length && html`<${Vazio} titulo=${f.texto ? 'Nada encontrado' : 'Nenhuma tarefa aberta'}><p>${f.texto ? 'Tente outra palavra.' : 'Escreva a primeira no campo acima. Pode incluir dia, horário e duração.'}</p><//>`}</div>`;
 }
 export const Busca = () => html`<label class="busca"><${Icone} n="busca" t=${18} /><input type="search" data-busca aria-label="Buscar tarefas" placeholder="Buscar" value=${nav.filtro.texto} onInput=${ev => { nav.filtro = { ...nav.filtro, texto: ev.target.value }; dispatchEvent(new Event('meutempo:desenhar')); }} /></label>`;
