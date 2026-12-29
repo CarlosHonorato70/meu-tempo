@@ -35,6 +35,16 @@ export function conflitos(blocos) {
   return ids;
 }
 
+/** Os mesmos blocos, separados por trecho do dia: quem se cruza em cadeia fica junto. */
+export function gruposDeConflito(blocos) {
+  const grupos = []; let fim = -1;
+  for (const b of [...blocos].sort((x, y) => x.inicio - y.inicio)) {
+    if (b.inicio < fim) grupos.at(-1).push(b); else grupos.push([b]);
+    fim = Math.max(fim, b.inicio + b.dur);
+  }
+  return grupos.filter(g => g.length > 1);
+}
+
 /** Espaços livres do expediente: [{ini, fim}] em minutos. */
 export function livres(e, dia, aPartir = 0) {
   const a = e.ajustes, ocupados = doDia(e, dia).map(b => [b.inicio, b.inicio + b.dur]);

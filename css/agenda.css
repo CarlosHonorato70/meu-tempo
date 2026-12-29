@@ -12,6 +12,12 @@
 .solta{flex:none;max-width:240px;min-height:44px;padding:6px 12px;font-weight:550;border:1.5px dashed var(--cor);background:color-mix(in srgb,var(--cor) 12%,var(--papel));text-align:left;overflow:hidden;gap:8px}.solta small{color:var(--tinta2);font-weight:450;flex:none}
 [data-arrastar]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 
+/* Celular: o topo cede lugar à agenda. O trilho encosta nas colunas, que trazem os totais. */
+.compacta>.topo-tela{padding:8px 16px}.compacta .ritual{margin-top:6px}
+.recados-linha{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 8px}.recados-linha .recado{width:auto;flex:1 1 auto;padding:8px 12px;text-align:center}
+.compacta>.trilho{flex:none;margin:3px 16px 8px}
+.compacta .topo-faixas b{color:var(--tinta);font-size:1rem;font-variant-numeric:tabular-nums}.compacta .topo-faixas .leg{gap:5px;white-space:nowrap}
+
 /* Folha pautada */
 .grade{flex:1;min-height:0;overflow:hidden auto;background:var(--papel);border-top:1.5px solid var(--linha);position:relative;overscroll-behavior:contain;--h:72px;--ml:50px}
 .grade-topo{position:sticky;top:0;z-index:4;display:flex;background:var(--papel);border-bottom:1.5px solid var(--linha)}.canto{width:var(--ml);flex:none}

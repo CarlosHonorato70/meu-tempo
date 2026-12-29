@@ -1,6 +1,7 @@
 import { html, useEffect, useLayoutEffect, useRef, useState } from '../externo/preact-htm.js';
 import { acharProjeto } from '../nucleo/estado.js';
 import { fecharFolha } from '../app/nav.js';
+import { avisos, fecharAviso } from '../app/loja.js';
 export { html, useEffect, useLayoutEffect, useRef, useState };
 
 const I = {
@@ -15,13 +16,19 @@ export const Icone = ({ n, t = 22 }) => html`<svg class="ic" width=${t} height=$
 export const corDe = (e, idProjeto) => 'c' + (acharProjeto(e, idProjeto)?.cor || 0);
 export const Projeto = ({ e, id }) => { const p = acharProjeto(e, id); return p ? html`<span class=${'proj c' + p.cor}>${p.nome}</span>` : null; };
 
+/** Aviso com Desfazer. Com uma folha aberta ele fica dentro dela: fora do <dialog> nada recebe toque. */
+export function Aviso() {
+  const a = avisos.atual;
+  return html`<div class=${'aviso' + (a ? ' ver' : '')} role="status">${a && html`<span>${a.texto}</span>${a.acao && html`<button type="button" onClick=${a.acao}>${a.rotulo}</button>`}<button type="button" class="so-icone" aria-label="Fechar aviso" onClick=${fecharAviso}><${Icone} n="fechar" t=${18} /></button>`}</div>`;
+}
+
 /** Folha: sobe de baixo no celular, fica no centro no computador. O <dialog> cuida do foco. */
 export function Folha({ titulo, children, rodape, grande, aoFechar = fecharFolha }) {
   const r = useRef();
   useLayoutEffect(() => { const d = r.current, antes = document.activeElement; if (!d.open) d.showModal(); return () => { d.close(); if (antes?.isConnected) antes.focus?.(); }; }, []);
   return html`<dialog ref=${r} class=${'folha' + (grande ? ' grande' : '')} aria-label=${titulo} onCancel=${ev => { ev.preventDefault(); aoFechar(); }} onClick=${ev => { if (ev.target === r.current) aoFechar(); }}>
     <div class="folha-dentro"><header><h2>${titulo}</h2><button class="so-icone" aria-label="Fechar" onClick=${aoFechar}><${Icone} n="fechar" /></button></header>
-    <div class="folha-corpo">${children}</div>${rodape && html`<footer>${rodape}</footer>`}</div></dialog>`;
+    <div class="folha-corpo">${children}</div><${Aviso} />${rodape && html`<footer>${rodape}</footer>`}</div></dialog>`;
 }
 
 export const Opcoes = ({ nome, valor, itens, mudar, cheio }) => html`<div class=${'opcoes' + (cheio ? ' cheio' : '')} role="radiogroup" aria-label=${nome}>

@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { passo, proxima, previstas, primeira, descrever } from '../../js/nucleo/repeticao.js';
-import { colunas, conflitos, livres, sugerir, limitar } from '../../js/nucleo/blocos.js';
+import { colunas, conflitos, gruposDeConflito, livres, sugerir, limitar } from '../../js/nucleo/blocos.js';
 import { sobras, levar, carga, pendentes, blocoFeito, feitasNoDia } from '../../js/nucleo/dia.js';
 import * as T from '../../js/nucleo/tarefas.js';
 import { diasEntre, somaDias, inicioSemana, ehData } from '../../js/nucleo/datas.js';
@@ -38,6 +38,11 @@ test('concluir repetida: anda, zera subtarefas, leva o horário e pode reabrir',
 test('pular ocorrência não conta como feita', () => {
   const e = novo(), t = T.criar(e, { titulo: 'A', dia: '2026-12-25', repetir: r() }, em('08:00')); T.pular(e, t.id, em('09:00'));
   assert.equal(t.dia, HOJE); assert.equal(feitasNoDia(e, HOJE).length, 0); T.pular(e, t.id, em('09:00')); assert.equal(t.dia, '2026-12-30');
+});
+test('conflitos por trecho do dia: cadeia fica junta, encostar não conta', () => {
+  const b = (id, inicio, dur) => ({ id, inicio, dur }), l = [b('e', 600, 30), b('a', 0, 60), b('b', 50, 60), b('c', 100, 60), b('d', 160, 60), b('f', 610, 5), b('g', 620, 30)];
+  assert.deepEqual(gruposDeConflito(l).map(g => g.map(x => x.id)), [['a', 'b', 'c'], ['e', 'f', 'g']]);
+  assert.deepEqual(gruposDeConflito(l).flat().map(x => x.id).sort(), [...conflitos(l)].sort()); assert.deepEqual(gruposDeConflito([]), []);
 });
 test('sobreposição: colunas e conflitos; encostar não é conflito', () => {
   const c = colunas([{ ini: 0, fim: 60, n: 'a' }, { ini: 30, fim: 90, n: 'b' }, { ini: 60, fim: 120, n: 'c' }, { ini: 120, fim: 150, n: 'd' }]);

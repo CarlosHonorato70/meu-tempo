@@ -34,7 +34,7 @@ const Real = ({ e, x, col, cols }) => {
 };
 
 /** modo "dia": plano e real em faixas. modo "semana": o real vira um traço na lateral. */
-export function Grade({ e, dias, agora, semana }) {
+export function Grade({ e, dias, agora, semana, totais }) {
   const r = useRef(), h = hoje(), aj = e.ajustes, chave = dias[0] + dias.length;
   useEffect(() => {
     const c = r.current, px = c.querySelector('.grade-corpo').clientHeight / 1440, temHoje = dias.includes(h);
@@ -44,7 +44,7 @@ export function Grade({ e, dias, agora, semana }) {
   return html`<div class=${'grade' + (semana ? ' semana' : '')} ref=${r} data-rola tabindex="-1">
     <div class="grade-topo"><span class="canto"></span>${dias.map(d => (semana
       ? html`<button key=${d} class=${'topo-dia' + (d === h ? ' hoje' : '')} data-soltar-dia=${d} onClick=${() => ir({ aba: 'hoje', dia: d })} aria-label=${`Abrir ${dataLonga(d)}`}><b>${DIAS_CURTOS[diaSemana(d)]} ${+d.slice(8)}</b><span>${soma(e, d, agora)}</span></button>`
-      : html`<div key=${d} class="topo-faixas"><span class="leg lapis">Plano</span><span class="leg caneta">Real</span></div>`))}</div>
+      : html`<div key=${d} class="topo-faixas"><span class="leg lapis">Plano${totais && html` <b>${totais[0]}</b>`}</span><span class="leg caneta">Real${totais && html` <b>${totais[1]}</b>`}</span></div>`))}</div>
     <div class="grade-corpo"><div class="horas" aria-hidden="true">${HORAS.slice(1, 24).map(i => html`<span key=${i} style=${{ top: pc(i * 60) }}>${i}h</span>`)}</div>
       ${dias.map(d => html`<${Coluna} key=${d} e=${e} dia=${d} agora=${agora} semana=${semana} hoje=${h} />`)}</div></div>`;
 }

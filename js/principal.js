@@ -1,6 +1,6 @@
 import { render } from './externo/preact-htm.js';
-import { html, useEffect, useState, Icone } from './telas/ui.js';
-import { abrir, ler, mudar, assinar, avisos, fecharAviso, avisar, travada, sincronizar, redesenhar, antigoMudou, juntarAntigo } from './app/loja.js';
+import { html, useEffect, useState, Icone, Aviso } from './telas/ui.js';
+import { abrir, ler, mudar, assinar, fecharAviso, avisar, travada, sincronizar, redesenhar, antigoMudou, juntarAntigo } from './app/loja.js';
 import { nav, ABAS, virarDia, abrirFolha, hoje } from './app/nav.js';
 import * as A from './app/acoes.js';
 import { tecla } from './app/atalhos.js';
@@ -30,7 +30,6 @@ function App() {
   const [, f] = useState(0);
   useEffect(() => { const d = () => f(n => n + 1), soltar = assinar(d); largura.addEventListener('change', d); ampla.addEventListener('change', d); addEventListener('meutempo:desenhar', d); d(); return soltar; }, []);
   const e = ler(), agora = Date.now(), Tela = TELAS[nav.aba], fl = nav.folha, FolhaAtual = fl && FOLHAS[fl.tipo], largo = largura.matches;
-  // O aviso precisa ficar dentro da folha aberta, senão o <dialog> o cobre.
   return html`<div class=${`app aba-${nav.aba}${largo ? ' largo' : ''}`}>
     <nav class="menu" aria-label="Principal"><p class="marca" aria-hidden="true"><img src="icon.svg" alt="" width="30" height="30" />Meu Tempo</p>${ABAS.filter(([k]) => largo || k !== 'ajustes').map(([k, n], i) => html`<button key=${k} aria-current=${nav.aba === k ? 'page' : undefined} onClick=${() => A.trocarAba(k)}><${Icone} n=${k} /><span>${n}</span>${largo && html`<kbd aria-hidden="true">${i + 1}</kbd>`}</button>`)}
       ${largo && html`<button class="p nova" onClick=${() => abrirFolha('nova')}><${Icone} n="mais" /><span>Nova tarefa</span><kbd aria-hidden="true">N</kbd></button>`}</nav>
@@ -42,16 +41,8 @@ function App() {
     ${!largo && ['hoje', 'semana'].includes(nav.aba) && html`<button class="fab" aria-label="Nova tarefa" onClick=${() => abrirFolha('nova', { dia: nav.aba === 'hoje' && nav.dia >= hoje() ? nav.dia : '' })}><${Icone} n="mais" t=${28} /></button>`}
     ${e.ativo && nav.aba !== 'foco' && html`<${BarraFoco} e=${e} />`}
     ${FolhaAtual && html`<${FolhaAtual} key=${fl.tipo + (fl.id || '') + fl.n} e=${e} ...${fl} />`}
-    <${Aviso} chave=${fl?.n || 0} /></div>`;
+    ${!FolhaAtual && html`<${Aviso} />`}</div>`;
 }
-/** Usa popover para aparecer por cima de folhas abertas. */
-function Aviso({ chave }) {
-  const a = avisos.atual;
-  useEffect(() => { const el = document.getElementById('aviso'); if (!el?.showPopover) return; if (el.matches(':popover-open')) el.hidePopover(); if (a) el.showPopover(); }, [a, chave]);
-  const pop = 'popover' in HTMLElement.prototype;
-  return html`<div id="aviso" class=${'aviso' + (a ? ' ver' : '')} popover=${pop ? 'manual' : undefined} role="status">${a && html`<span>${a.texto}</span>${a.acao && html`<button onClick=${a.acao}>${a.rotulo}</button>`}<button class="so-icone" aria-label="Fechar aviso" onClick=${fecharAviso}><${Icone} n="fechar" t=${18} /></button>`}</div>`;
-}
-
 /** Só observa o relógio: o tempo vem sempre da hora de início. */
 let minuto = 0, lembrado = 0;
 function pulso() {
