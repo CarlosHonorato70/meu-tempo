@@ -18,6 +18,7 @@ import { Semana } from './telas/semana.js';
 import { Relatorios } from './telas/relatorios.js';
 import { Ajustes, instalar } from './telas/ajustes.js';
 import * as F from './telas/folhas.js';
+import { iniciarNuvem, podeConferir, temNuvem } from './app/nuvem.js';
 import { FolhaPlanejar, FolhaFechar } from './telas/ritual.js';
 
 const TELAS = { hoje: Hoje, tarefas: Tarefas, foco: Foco, semana: Semana, relatorios: Relatorios, ajustes: Ajustes };
@@ -55,7 +56,7 @@ function Aviso({ chave }) {
 let minuto = 0, lembrado = 0;
 function pulso() {
   const e = ler(), agora = Date.now(), a = e.ativo;
-  if (precisaConferir(a, agora)) {
+  if (precisaConferir(a, agora) && podeConferir(a.rodando + a.alvo - a.acumulado)) {
     let fim, quando; mudar(x => { fim = conferir(x, agora); quando = x.ativo?.fimEm; if (!fim) return false; }, { desfazer: false });
     // Se o alvo passou há muito tempo (app fechado), não assusta com som.
     if (fim) { if (e.ajustes.som && agora - quando < 90000) tocar(); avisar(fim === 'foco' ? 'Tempo de foco cumprido.' : 'A pausa acabou.', () => { fecharAviso(); A.trocarAba('foco'); }, 'Ver', 12000); }
@@ -73,6 +74,7 @@ const aplicarTema = () => { const t = ler().ajustes.tema; if (t !== tema) { tema
 
 const situacao = abrir();
 assinar(aplicarTema); aplicarTema();
+if (temNuvem() && location.hash.startsWith('#entrada=')) { nav.aba = 'ajustes'; setTimeout(() => document.getElementById('sincronia')?.scrollIntoView(), 300); }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => window.meuTempoTema(ler().ajustes.tema));
 arrastar.configurar({ soltar: A.soltar }); arrastar.ligar();
 document.addEventListener('keydown', tecla);
@@ -80,7 +82,7 @@ render(html`<${App} />`, document.getElementById('app'));
 if (situacao === 'migrado') avisar(`Seus dados vieram para o app novo: ${ler().tarefas.length} tarefas e ${ler().registros.length} registros. A cópia antiga continua guardada.`, null, '', 12000);
 setInterval(pulso, 1000); pulso(); copiaDoDia();
 const verEsquecido = () => { if (pareceEsquecido(ler().ativo, Date.now()) && !nav.folha) abrirFolha('esquecido'); };
-verEsquecido();
+verEsquecido(); iniciarNuvem(situacao);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { sincronizar(); pulso(); redesenhar(); verEsquecido(); } });
 addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); instalar.pedido = ev; redesenhar(); });
 navigator.storage?.persist?.().catch(() => {});

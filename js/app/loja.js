@@ -88,6 +88,18 @@ export function substituir(e, texto) {
   avisar(texto, antes ? voltar : null); return true;
 }
 
+/**
+ * Traz o que veio de outro aparelho. `juntar(estado)` devolve { e, refazer } ou null se nada mudou.
+ * `refazer` aplica as mesmas novidades ao que o Desfazer guarda: desfazer só volta o que foi feito aqui.
+ */
+export function trazer(juntar) {
+  if (bloqueio) throw new Error(bloqueio);
+  sincronizar();
+  const r = juntar(structuredClone(estado)); if (!r) return false;
+  const p = pilha.slice(-5).map(x => ({ antes: JSON.stringify(r.refazer(JSON.parse(x.antes))) }));
+  gravar(r.e); pilha = p; redesenhar(); return true;
+}
+
 /** Traz mudanças feitas em outra janela. */
 export function sincronizar() {
   let t; try { t = localStorage.getItem(CHAVE); } catch { return; }

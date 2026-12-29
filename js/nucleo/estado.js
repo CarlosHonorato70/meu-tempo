@@ -6,12 +6,15 @@ export const CORES = 8;
 
 export const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
+/** O mesmo fato visto em dois aparelhos ganha o mesmo id e não vira item repetido. */
+export const idDoFato = (lista, letra, quando, tarefa) => { const i = `${letra}${quando}-${tarefa}`; return lista.some(x => x.id === i) ? novoId() : i; };
+
 export const ajustesPadrao = () => ({
   capacidade: 480, inicioDia: 480, fimDia: 1080,
   almoco: true, almocoInicio: 720, almocoFim: 780,
   tema: 'auto', modo: 'livre',
   foco: 25, pausa: 5, pausaLonga: 15, ciclos: 4, regressiva: 30,
-  lembretePausa: 50, som: true, telaAcesa: true,
+  lembretePausa: 50, som: true, telaAcesa: true, avisarBlocos: true, avisoAntes: 5,
 });
 
 export const novoEstado = () => ({
@@ -79,10 +82,10 @@ export function normalizar(d) {
   };
   const j = d.ajustes || {}, q = base.ajustes, lim = {
     capacidade: [15, 1440], inicioDia: [0, 1425], fimDia: [15, 1440], almocoInicio: [0, 1425], almocoFim: [15, 1440],
-    foco: [1, 240], pausa: [1, 120], pausaLonga: [1, 120], ciclos: [1, 12], regressiva: [1, 480], lembretePausa: [0, 480],
+    foco: [1, 240], pausa: [1, 120], pausaLonga: [1, 120], ciclos: [1, 12], regressiva: [1, 480], lembretePausa: [0, 480], avisoAntes: [0, 60],
   };
   for (const [k, [a1, b1]] of Object.entries(lim)) q[k] = Math.round(num(j[k], a1, b1, q[k]));
-  for (const k of ['almoco', 'som', 'telaAcesa']) if (typeof j[k] === 'boolean') q[k] = j[k];
+  for (const k of ['almoco', 'som', 'telaAcesa', 'avisarBlocos']) if (typeof j[k] === 'boolean') q[k] = j[k];
   if (['auto', 'claro', 'escuro'].includes(j.tema)) q.tema = j.tema;
   if (['livre', 'pomodoro', 'regressiva'].includes(j.modo)) q.modo = j.modo;
   if (q.fimDia <= q.inicioDia) { q.inicioDia = 480; q.fimDia = 1080; }

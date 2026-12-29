@@ -1,5 +1,5 @@
 // Tudo é calculado pela hora de início. Nada depende de o app ficar aberto.
-import { novoId } from './estado.js';
+import { idDoFato } from './estado.js';
 import { MIN } from './datas.js';
 
 export const decorrido = (a, agora) => (a ? a.acumulado + (a.rodando == null ? 0 : Math.max(0, agora - a.rodando)) : 0);
@@ -12,9 +12,11 @@ export function trechoAtual(a, agora) {
   return fim > a.rodando ? { id: '', tarefa: a.tarefa, inicio: a.rodando, fim } : null;
 }
 
+export const idDoTrecho = (inicio, tarefa) => `r${inicio.toString(36)}-${tarefa}`;
+const registrar = (e, tarefa, inicio, fim) => e.registros.push({ id: idDoFato(e.registros, 'r', inicio.toString(36), tarefa), tarefa, inicio, fim });
 const guardar = (e, agora) => {
   const t = trechoAtual(e.ativo, agora);
-  if (t && t.fim - t.inicio >= 1000) e.registros.push({ ...t, id: novoId() });
+  if (t && t.fim - t.inicio >= 1000) registrar(e, t.tarefa, t.inicio, t.fim);
 };
 
 const alvoDoFoco = (e, modo) => (modo === 'pomodoro' ? e.ajustes.foco * MIN : modo === 'regressiva' ? e.ajustes.regressiva * MIN : 0);
@@ -55,13 +57,13 @@ export function voltarAoFoco(e, agora) {
 /** "Continuei trabalhando": soma do fim previsto até agora e segue em modo livre. */
 export function somarExtra(e, agora) {
   const a = e.ativo; if (!a || a.fase !== 'fim' || a.acabou !== 'foco') return;
-  if (agora - a.fimEm >= 1000) e.registros.push({ id: novoId(), tarefa: a.tarefa, inicio: a.fimEm, fim: agora });
+  if (agora - a.fimEm >= 1000) registrar(e, a.tarefa, a.fimEm, agora);
   Object.assign(a, { modo: 'livre', fase: 'foco', rodando: agora, acumulado: a.alvo + Math.max(0, agora - a.fimEm), alvo: 0, fimEm: 0 });
 }
 /** Cronômetro esquecido: encerra no horário informado. */
 export function encerrarEm(e, fim) {
   const a = e.ativo; if (!a) return;
-  if (a.fase === 'foco' && a.rodando != null && fim > a.rodando) e.registros.push({ id: novoId(), tarefa: a.tarefa, inicio: a.rodando, fim });
+  if (a.fase === 'foco' && a.rodando != null && fim > a.rodando) registrar(e, a.tarefa, a.rodando, fim);
   e.ativo = null;
 }
 export const ESQUECIDO = 180 * MIN;

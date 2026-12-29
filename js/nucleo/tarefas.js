@@ -1,4 +1,4 @@
-import { novoId, normalizarRepetir, CORES } from './estado.js';
+import { novoId, idDoFato, normalizarRepetir, CORES } from './estado.js';
 import { diaDe, somaDias } from './datas.js';
 import { proxima, primeira } from './repeticao.js';
 import { limitar } from './blocos.js';
@@ -32,7 +32,7 @@ export function criar(e, d, agora) {
 export const criarDaFrase = (e, f, agora) => criar(e, { ...f, projeto: f.projeto ? projetoPorNome(e, f.projeto) : f.projetoId || '', est: f.dur }, agora);
 
 export function planejar(e, tarefa, dia, inicio, dur, auto = false) {
-  const t = achar(e, tarefa), b = { id: novoId(), tarefa, dia, ...limitar(inicio, dur ?? t?.est ?? 30), resolvido: false, auto };
+  const t = achar(e, tarefa), b = { id: auto ? idDoFato(e.blocos, 'a', dia, tarefa) : novoId(), tarefa, dia, ...limitar(inicio, dur ?? t?.est ?? 30), resolvido: false, auto };
   e.blocos.push(b);
   // Tarefa simples passa a pertencer ao dia do bloco; a repetida mantém a sua data.
   if (t && !t.repetir) t.dia = dia;
@@ -58,7 +58,7 @@ export function pular(e, id, agora) { const t = achar(e, id); if (t?.repetir) av
 
 function avancar(e, t, agora, pulada) {
   const hoje = diaDe(agora), dia = t.dia || hoje;
-  e.conclusoes.push({ id: novoId(), tarefa: t.id, dia, em: agora, est: t.est, pulada });
+  e.conclusoes.push({ id: idDoFato(e.conclusoes, 'c', dia, t.id), tarefa: t.id, dia, em: agora, est: t.est, pulada });
   if (pulada) for (const b of e.blocos) if (b.tarefa === t.id && b.dia <= dia) b.resolvido = true;
   // Atrasada: a próxima cai depois de hoje, para não empilhar ocorrências.
   const prox = proxima(t.repetir, dia, pulada && dia >= hoje ? dia : dia > hoje ? dia : pulada ? somaDias(hoje, -1) : hoje);

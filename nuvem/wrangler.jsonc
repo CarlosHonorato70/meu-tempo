@@ -1,0 +1,10 @@
+{
+  "name": "meu-tempo-sincronia",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "vars": { "ORIGEM": "https://carloshonorato70.github.io" },
+  "triggers": { "crons": ["* * * * *"] },
+  // O número do banco entra aqui quando ele for criado. Não é segredo.
+  "d1_databases": [{ "binding": "DB", "database_name": "meu-tempo", "database_id": "00000000-0000-0000-0000-000000000000" }]
+}
